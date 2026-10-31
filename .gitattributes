@@ -1,0 +1,3 @@
+# GitHub has no LTspice schematic language, so count schematics and symbols as LTspice Symbol
+*.asc linguist-language=LTspice-Symbol linguist-detectable
+*.asy linguist-detectable
