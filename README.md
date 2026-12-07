@@ -1,4 +1,4 @@
-# TL494 Buck Converter, 12 V to 5 V | LTspice
+# TL494 Buck Converter: 12 V to 5 V, with an Adjustable 0 V to 5 V Version | LTspice
 
 ![TL494 buck converter schematic](docs/tl494_buck_schematic.png)
 
@@ -6,7 +6,7 @@
 
 This project is a 12 V to 5 V, 1 A buck converter that I designed in LTspice so that it can be built on a solderless breadboard. It is controlled by a TL494 PWM controller and uses only through-hole parts. Because a breadboard prototype is easy to miswire, the design includes several layers of protection, and each of them was checked in simulation against the specific fault it is meant to handle.
 
-The repository also contains an adjustable version whose output can be set from 0 V to 5 V with a potentiometer, an earlier version of the same converter in which the controller is built from discrete op-amps, an averaged model that I used to design the control loop, and the series of small circuits that led up to the final design.
+The repository also contains an adjustable version whose output can be set from 0 V to 5 V with a potentiometer. Its first simulations showed a start-up peak of 1.3 V even at the 0 V setting, which I traced to the error amplifier of the TL494 and removed with a small start-up hold circuit. The repository also includes an earlier version of the same converter in which the controller is built from discrete op-amps, an averaged model that I used to design the control loop, and the series of small circuits that led up to the final design.
 
 ## Design
 
