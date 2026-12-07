@@ -15,8 +15,8 @@ A5 0 N004 0 OCN 0 0 N010 0 AND vhigh=4.8 td=50n
 E1 OCN 0 OC 0 1
 A6 N004 0 N009 N001 0 N004 N008 0 DFLOP vhigh=4.8 vlow=0.2 td=50n
 I2 FB 0 0.7m
-R1 N003 N002 470
-R2 N013 N012 470
+R1 N003 N002g 470
+R2 N013 N012g 470
 R4 N003 E1 2k7
 R5 N013 E2 2k7
 * oscillator current = 3.3V/RT (RT pin ~3.3V) so that f = 1.1/(RT*CT) as in the TL494 datasheet
@@ -25,8 +25,13 @@ Q3 RT RT REFRT 0 PNP
 Q4 CT RT REFRT 0 PNP
 S1 0 CT ctl 0 SW off
 A10 CT 0 0 0 0 0 ctl 0 SCHMITT vhigh=1 vlow=-1 vt=1.5 vh=1.495 td=10n tripdt=1n
-* REF: 5.00 V (datasheet typ.); the old 270R + zener gave ~5.25 V. Drops out ~1.5 V below VCC at start-up.
-Bref Ref 0 V=limit(V(VCC)-1.5,0,5)
+* REF: 5.00 V (datasheet typ.); the old 270R + zener gave ~5.25 V.
+* Start-up per TI SLVS074J Figure 8-8: REF stays at 0 V below VCC = 4 V, rises to 4.5 V at 4.5 V and to 5 V at 5 V.
+Bref Ref 0 V=table(V(VCC),4,0,4.5,4.5,5,5)
+* The output logic, oscillator and comparators are powered from REF (SLVS074J 7.3.1), so the output
+* transistors are held off until REF is valid (smooth 4.3-4.5 V enable for convergence).
+Ben1 N002g 0 V=V(N002)*limit((V(Ref)-4.3)/0.2,0,1)
+Ben2 N012g 0 V=V(N012)*limit((V(Ref)-4.3)/0.2,0,1)
 R6 N001 0 470
 C1 N001 VCC 1n
 XU1 N007 CT VCC 0 N005 level2 Avol=1G GBW=1G Slew=1G ilimit=25m rail=0 Vos=0 phimargin=45 en=0 enk=0 in=0 ink=0 Rin=500Meg

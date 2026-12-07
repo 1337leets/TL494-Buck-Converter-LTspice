@@ -6,7 +6,7 @@
 
 This project is a 12 V to 5 V, 1 A buck converter that I designed in LTspice so that it can be built on a solderless breadboard. It is controlled by a TL494 PWM controller and uses only through-hole parts. Because a breadboard prototype is easy to miswire, the design includes several layers of protection, and each of them was checked in simulation against the specific fault it is meant to handle.
 
-The repository also contains an earlier version of the same converter in which the controller is built from discrete op-amps, an averaged model that I used to design the control loop, and the series of small circuits that led up to the final design.
+The repository also contains an adjustable version whose output can be set from 0 V to 5 V with a potentiometer, an earlier version of the same converter in which the controller is built from discrete op-amps, an averaged model that I used to design the control loop, and the series of small circuits that led up to the final design.
 
 ## Design
 
@@ -21,6 +21,22 @@ The TL494 runs at 97 kHz, which is set by Rt and Ct through f = 1.1/(Rt·Ct). It
 | Output current | 1 A nominal, 2 A maximum |
 | Switching frequency | 97 kHz |
 | Control method | Voltage mode with PI and phase-boost compensation and soft-start |
+
+The TL494 cannot drive the gate of a high-side P-channel MOSFET directly. Its two output transistors are connected in parallel and pull a node that is held high by a 1 kΩ resistor to ground. This signal drives a complementary emitter follower made of a 2N3904 and a 2N3906, which charges and discharges the gate through 10 Ω. When the TL494 output is on, the gate is pulled low and the MOSFET conducts. Because the driver runs from the input supply, the source-to-gate voltage cannot exceed the input voltage, which stays within the ±20 V rating of the IRF9Z24N.
+
+| Function | Parts |
+|---|---|
+| Controller | TL494CN, Rt 11 kΩ, Ct 1 nF |
+| Power switch | IRF9Z24N P-channel MOSFET |
+| Freewheeling diode | 1N5822 Schottky, 40 V, 3 A |
+| Output filter | 100 µH and 100 µF, followed by 3.3 µH and 180 µF |
+| Input capacitor | 470 µF |
+| Gate driver | 2N3904 and 2N3906 emitter follower, 10 Ω gate resistor |
+| Compensation | 82 kΩ and 6.8 nF PI network, 39 pF high-frequency pole, 2.2 kΩ and 6.8 nF phase-boost branch |
+| Current sensing | 0.05 Ω sense resistor and 0.2 Ω MOSFET source resistor |
+| Crowbar | TL431, 2N3906, BT151 thyristor |
+| Reverse-polarity protection | Second IRF9Z24N in series with the input |
+| Input fuse | 2 A fast-acting, 5 x 20 mm (1 A for the first power-up) |
 
 ## Protection
 
@@ -104,12 +120,75 @@ The loop gain crosses 0 dB at 8.9 kHz, where its phase is about −109°, which 
 
 ![Loop gain of the discrete version](docs/draft10_loop_gain.png)
 
+## Adjustable 0 V to 5 V version
+
+`TL494_buck_adjustable.asc` turns the converter into a small adjustable supply. Only the reference divider changes. A 10 kΩ potentiometer is connected between the 5 V reference and ground, and the top of the soft-start resistor Rss is moved from the reference to its wiper. The 41.2 kΩ resistor and the trimmer are replaced by 47 kΩ and 5.1 kΩ in series, which keeps the total resistance of the divider and therefore the impedance seen by the compensation network unchanged. The power stage, the compensation and all protection circuits are the same as in the main design, and a small start-up hold circuit is added, which is described below.
+
+![Adjustable TL494 buck converter schematic](docs/tl494_adjustable_schematic.png)
+
+The output follows the wiper voltage almost one to one, so it can be set anywhere between 0 V and the reference voltage. In the schematic the wiper position is set with `.param pos`, from 0 for 0 V to 1 for the full reference, and a 20 Ω end resistance models a real potentiometer.
+
+| Potentiometer position | Output with a 5 Ω load | Ripple | Efficiency |
+|---|---|---|---|
+| 0 | 0.007 V | 3 mVpp | |
+| 0.1 | 0.506 V | 1.2 mVpp | 42 % |
+| 0.2 | 1.001 V | 1.2 mVpp | 64 % |
+| 0.4 | 1.983 V | 1.1 mVpp | 79 % |
+| 0.66 | 3.265 V | 1.0 mVpp | 85 % |
+| 1 | 4.992 V | 1.2 mVpp | 87 % |
+
+The efficiency falls at low output voltages because the fixed losses of the controller, the gate driver, the bleeder resistor and the diode become large compared with the output power. At 0.5 V, for example, the forward voltage of the diode is more than half of the output voltage.
+
+With the 10 Ω load resistor that is planned for the first breadboard tests, the results are similar.
+
+| Setting | Output with a 10 Ω load | Ripple | Input current at 12 V | Efficiency |
+|---|---|---|---|---|
+| Full | 5.001 V | 1.1 mVpp | 0.24 A | 88 % |
+| Half | 2.479 V | 1.2 mVpp | 0.06 A | 80 % |
+
+The hardest case for the power stage is a low setting with a heavy load, because the diode then conducts for most of the switching period. With the potentiometer at 0.1 and a 0.25 Ω load the output is 0.474 V at 1.89 A, and the parts stay within their ratings.
+
+| Quantity | Full setting, 10 Ω | Setting 0.1, 0.25 Ω | Rating |
+|---|---|---|---|
+| Output current | 0.50 A | 1.89 A | 2 A design maximum |
+| Inductor peak current | 0.67 A | 1.95 A | |
+| MOSFET RMS current | 0.35 A | 0.60 A | 12 A continuous (IRF9Z24N) |
+| MOSFET peak current at the switching edges | 2.1 A | 3.6 A | 48 A pulsed |
+| MOSFET drain-to-source voltage | 12.3 V | 12.4 V | 55 V |
+| MOSFET source-to-gate voltage | 11.3 V | 10.8 V | 20 V |
+| Average diode current | 0.28 A | 1.70 A | 3 A (1N5822) |
+
+| Test | Result |
+|---|---|
+| Load step from 0.65 A to 0.98 A and back at 3.27 V | The output stays between 3.212 V and 3.313 V. |
+| Output shorted to ground at 2.5 V | The inductor current peaks at 4.4 A and settles at 2.12 A. The input draws 0.15 A. |
+| No load at full setting | 5.01 V |
+| No load at 1 V | 1.004 V, with a start-up peak of 1.025 V |
+| Supply rising slowly over 20 ms, setting 0 V | The output stays below 0.1 mV. |
+
+### Start-up hold
+
+Without extra parts this version had one problem. When power was applied at a low setting, the output jumped to about 1.3 V for a few milliseconds, even with the potentiometer at 0 V. The cause is the error-amplifier output, which starts at its lower limit when the TL494 reference becomes valid. At a low setting it then has to rise by more than 3 V, and because the compensation capacitor Cf connects it to the reference input, this movement pushes the reference up for a moment and the output follows. At the 5 V setting the same effect is hidden in the normal start-up.
+
+An offset on the error amplifier, three variants of the dead-time soft-start recommended in the TL494 datasheet and a pre-charge of the error-amplifier output did not remove the peak. What worked was to hold the other input, the divided output voltage on 1IN+, high for the first few milliseconds. When the reference appears, Ch pulls 1IN+ up through Qh1, which is used as a diode, so the error amplifier sees an output that is too high and keeps the switch off by itself. The disturbance of the reference node fades away during this hold. Ch then charges through Rh with a time constant of about 5 ms, Qh1 turns off, and the error amplifier takes over from its correct operating point. Qh2 resets Ch when the power is removed, so the hold also works after a quick restart. In normal operation Qh1 is reverse biased, and the load-step result is the same as without the hold circuit.
+
+| Setting | Start-up peak without the hold | With the hold |
+|---|---|---|
+| 0 V | 1.30 V | 0.1 mV |
+| 2.5 V | no overshoot | no overshoot |
+| 5 V | no overshoot | no overshoot |
+
+The price is a slightly slower start-up. At the full setting the output reaches 90 % of its final value after about 5 ms instead of 3.3 ms.
+
+The remaining difference from the main design is that there is no separate trimmer, so the highest output voltage equals the TL494 reference and carries its ±5 % tolerance.
+
 ## Files
 
 | File | Description |
 |---|---|
 | `TL494_buck.asc` | The breadboard design with comments in Turkish |
 | `TL494_buck_EN.asc` | The same design with comments in English |
+| `TL494_buck_adjustable.asc` | The adjustable 0 V to 5 V version |
 | `TL494_buck_tb_load_step.asc` | Test bench for a 1 A to 1.5 A load step |
 | `TL494_buck_tb_short_circuit.asc` | Test bench for an output short to ground |
 | `TL494_buck_tb_mosfet_short.asc` | Test bench for a MOSFET that fails short |
@@ -124,7 +203,7 @@ All paths are relative, so the folder structure has to be kept for the schematic
 
 ## Models
 
-The TL494 model is based on the one that ships with LTspice. I made three corrections to it. The oscillator now follows f = 1.1/(Rt·Ct) as stated in the TI datasheet, the error amplifiers have the datasheet bandwidth of 800 kHz with an estimated slew rate of 0.5 V/µs, and the reference is exactly 5.00 V. The original slew rate was so low that it made the loop oscillate in simulation.
+The TL494 model is based on the one that ships with LTspice. I made four corrections to it. The oscillator now follows f = 1.1/(Rt·Ct) as stated in the TI datasheet, the error amplifiers have the datasheet bandwidth of 800 kHz with an estimated slew rate of 0.5 V/µs, and the reference is exactly 5.00 V. The original slew rate was so low that it made the loop oscillate in simulation. The fourth correction concerns start-up. In the original model the reference followed the supply from about 1.5 V and the output transistors could switch at almost any supply voltage. According to Figure 8-8 and section 7.3.1 of the TI datasheet, the reference stays at 0 V below a supply of 4 V and the output logic is powered from it, so the model now keeps the outputs off until the reference is valid. This change does not affect the results of the main design, which still reaches 4.9 V in 5.9 ms without overshoot.
 
 The 1N5822 model was published by Vishay and was created by A. Bürmen (Thomatronik GmbH). The TL431, BT151, fuse and PTC models are approximate behavioural models that I wrote from datasheet values. Their thresholds can be trusted, while their timing should be treated as approximate. Both MOSFETs use the IRF9Z24S_L model from the LTspice library, which has the same die as the IRF9Z24N.
 
@@ -152,7 +231,7 @@ For the first power-up the load should stay at or below 0.5 A and a 1 A fuse sho
 
 ## Status
 
-The design and all fault simulations are complete. The next steps are to build the breadboard prototype and measure it, and then to move the design to a PCB in KiCad with surface-mount parts and a shielded inductor.
+The design and all fault simulations are complete, and the breadboard prototype of the main design is being assembled. The input stage with the fuse and the reverse-polarity MOSFET is built and works, with a drop of 0.01 V across the MOSFET at no load. The TL494 is wired with its timing and decoupling parts, and its reference measures 4.99 V. The gate driver, the power stage and the crowbar are next. After the prototype has been measured, the design will be moved to a PCB in KiCad with surface-mount parts and a shielded inductor.
 
 ## Tools
 
