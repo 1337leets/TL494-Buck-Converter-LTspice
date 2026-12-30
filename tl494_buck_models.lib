@@ -78,3 +78,5 @@ Bp 0 t I=V(A,B)*V(A,B)/(R0*exp(limit((V(t)-0.9)*40,0,18)))
 Cth t 0 {tau/Rth}
 Rt t 0 {Rth}
 .ends PTC
+* BD140 (PNP, TO-126): approximate model for the breadboard version (2N3906 replacement)
+.model BD140 PNP(IS=2e-13 BF=100 VAF=100 IKF=1 ISE=1e-13 NE=1.5 BR=5 RB=2 RE=0.05 RC=0.2 CJE=150p CJC=60p VJE=0.7 VJC=0.6 MJE=0.4 MJC=0.4 TF=3n TR=200n)

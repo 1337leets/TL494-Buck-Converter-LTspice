@@ -182,6 +182,30 @@ The price is a slightly slower start-up. At the full setting the output reaches 
 
 The remaining difference from the main design is that there is no separate trimmer, so the highest output voltage equals the TL494 reference and carries its ±5 % tolerance.
 
+## Breadboard version with the parts I have
+
+When I ordered the parts, some of them were not available or came with different values, so I made a second copy of both schematics with the parts that are actually on my desk. `TL494_buck_breadboard.asc` is the fixed 5 V version and `TL494_buck_adjustable_breadboard.asc` is the adjustable one. The circuit is the same, only these values changed.
+
+| Part | Main design | Breadboard version | Reason |
+|---|---|---|---|
+| Qp, Qc, Qcl | 2N3906 | BD140 | I had no 2N3906. The BD140 model in `tl494_buck_models.lib` is approximate |
+| Qn, Qh1, Qh2 | 2N3904 | 2N2222 | |
+| Cp | 39 pF | 33 pF | nearest value I had |
+| Rcs1 | 47 kΩ | 100 kΩ | current limit lowered from 2.1 A to 1.0 A, because breadboard contacts are rated for about 1 A |
+| L1, L2 series resistance | 68 mΩ, 18 mΩ | 250 mΩ, 50 mΩ | radial inductors I bought |
+| Cout, C2 | 100 µF, 180 µF with low ESR | 100 µF, 2 x 100 µF general purpose | ESR of 0.4 Ω per capacitor |
+| Adapter | 12 V | 12.6 V | measured no-load voltage of my adapter |
+| Load | 5 Ω | 10 Ω power resistor | 0.5 A for the first tests |
+| BT151 cathode and Rgk | PGND | GND | see below |
+
+With the lower current limit the crowbar also became gentler. The BT151 cathode now returns to GND, so the thyristor current flows through the sense resistor and the current limit holds it at 1 A. If the feedback wire falls out, about 1.4 W is dissipated instead of 11 W.
+
+The fixed version gives 4.99 V at 0.52 A with 10 mVpp of ripple, and the oscillator runs at 96.7 kHz. The adjustable version with the pot at the top gives 4.985 V and the same ripple. The ripple is about ten times higher than in the main design because of the ESR of the general purpose capacitors, which is still small for a 5 V supply. The note on the schematic also lists 86 % efficiency and 0.24 A input current at 0.5 A, and 0.07 A input current with the output shorted.
+
+![Adjustable breadboard schematic](docs/tl494_breadboard_schematic.png)
+
+The order in which I am building it, with a test after every step, is in [BUILD_GUIDE.md](BUILD_GUIDE.md).
+
 ## Files
 
 | File | Description |
@@ -189,12 +213,15 @@ The remaining difference from the main design is that there is no separate trimm
 | `TL494_buck.asc` | The breadboard design with comments in Turkish |
 | `TL494_buck_EN.asc` | The same design with comments in English |
 | `TL494_buck_adjustable.asc` | The adjustable 0 V to 5 V version |
+| `TL494_buck_breadboard.asc` | The fixed 5 V version with the parts I have |
+| `TL494_buck_adjustable_breadboard.asc` | The adjustable version with the parts I have |
+| `BUILD_GUIDE.md` | Step by step build order for the breadboard |
 | `TL494_buck_tb_load_step.asc` | Test bench for a 1 A to 1.5 A load step |
 | `TL494_buck_tb_short_circuit.asc` | Test bench for an output short to ground |
 | `TL494_buck_tb_mosfet_short.asc` | Test bench for a MOSFET that fails short |
 | `Draft9.asc` | The discrete controller version |
 | `Draft10_bode.asc` | The averaged model used for the loop-gain analysis |
-| `tl494_buck_models.lib` | Models for the 1N5822, TL431, BT151 and the fuse |
+| `tl494_buck_models.lib` | Models for the 1N5822, TL431, BT151, BD140 and the fuse |
 | `subcircuits/TL494.sub` | The TL494 model |
 | `TL431.asy`, `TL494.asy`, `FUSE.asy` | Symbols used by the schematics |
 | `learning-path/` | The small circuits that led up to this design |
